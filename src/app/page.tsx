@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getCurrentUser } from "@/lib/auth-page";
+import { ROLE_HOME, ROLE_LABELS } from "@/lib/roles";
 
 const SPACES = [
   { title: "Salles individuelles", text: "Un espace calme pour réviser ou se concentrer." },
@@ -7,7 +9,8 @@ const SPACES = [
   { title: "Formations", text: "Des salles équipées jusqu'à 20 participants." },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const user = await getCurrentUser();
   return (
     <div className="space-y-12">
       <section className="rounded-2xl bg-gradient-to-br from-brand-600 to-brand-900 px-6 py-14 text-white sm:px-12">
@@ -16,13 +19,43 @@ export default function HomePage() {
           Calma WorkSpace accueille étudiants, élèves, développeurs et entrepreneurs dans des salles adaptées à chaque besoin.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/register" className="rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50">
-            Créer un compte
-          </Link>
-          <Link href="/login" className="rounded-lg border border-white/40 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10">
-            Se connecter
-          </Link>
+          {user ? (
+            <>
+              <Link
+                href={ROLE_HOME[user.role]}
+                className="rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+              >
+                Accéder à mon espace
+              </Link>
+              <Link
+                href="/profile"
+                className="rounded-lg border border-white/40 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+              >
+                Mon profil
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/register"
+                className="rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+              >
+                Créer un compte
+              </Link>
+              <Link
+                href="/login"
+                className="rounded-lg border border-white/40 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+              >
+                Se connecter
+              </Link>
+            </>
+          )}
         </div>
+        {user && (
+          <p className="mt-6 text-sm text-brand-100">
+            Connecté en tant que <span className="font-medium text-white">{user.fullName}</span> · {ROLE_LABELS[user.role]}
+          </p>
+        )}
       </section>
       <section aria-labelledby="spaces-title">
         <h2 id="spaces-title" className="mb-4 text-xl font-semibold text-brand-900">Nos espaces</h2>

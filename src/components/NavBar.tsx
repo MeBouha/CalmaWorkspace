@@ -39,7 +39,12 @@ export function NavBar({ user }: Props) {
             </ul>
             <div className="ml-auto flex items-center gap-3">
               <span className="text-sm text-gray-600">
-                <span className="font-medium text-gray-900">{user.fullName}</span>{" "}
+                <Link
+                  href="/profile"
+                  className="font-medium text-gray-900 underline-offset-4 hover:text-brand-700 hover:underline"
+                >
+                  {user.fullName}
+                </Link>{" "}
                 <span className="text-gray-500">· {ROLE_LABELS[user.role]}</span>
               </span>
               <LogoutButton />

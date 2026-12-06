@@ -1,12 +1,26 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Badge, Card } from "./ui";
+import { Alert, Badge, Button, Card } from "./ui";
 import { ROOM_TYPE_LABELS } from "@/lib/roles";
 import { BOOKING_STATUS_LABELS, type ClientBooking } from "@/lib/bookings";
+import { fetchJson } from "@/lib/fetch-json";
 
-type Props = { title: string; bookings: ClientBooking[]; emptyText: string; emptyAction?: React.ReactNode };
+type Props = {
+  title: string;
+  bookings: ClientBooking[];
+  emptyText: string;
+  emptyAction?: React.ReactNode;
+  /** When true, confirmed bookings far enough in the future get a cancel button. */
+  allowCancel?: boolean;
+  /** Ids the server says are still cancellable (2h rule applied server-side). */
+  cancellableIds?: string[];
+};
 
-export function BookingList({ title, bookings, emptyText, emptyAction }: Props) {
+export function BookingList({ title, bookings, emptyText, emptyAction, allowCancel, cancellableIds = [] }: Props) {
   const headingId = `bookings-${title.toLowerCase().replace(/\W+/g, "-")}`;
   return (
     <section aria-labelledby={headingId} className="mb-8">
@@ -22,7 +36,7 @@ export function BookingList({ title, bookings, emptyText, emptyAction }: Props) 
         <ul className="grid gap-3">
           {bookings.map((b) => (
             <li key={b.id}>
-              <BookingItem booking={b} />
+              <BookingItem booking={b} allowCancel={!!allowCancel && cancellableIds.includes(b.id)} />
             </li>
           ))}
         </ul>
@@ -31,8 +45,27 @@ export function BookingList({ title, bookings, emptyText, emptyAction }: Props) 
   );
 }
 
-function BookingItem({ booking: b }: { booking: ClientBooking }) {
+function BookingItem({ booking: b, allowCancel }: { booking: ClientBooking; allowCancel: boolean }) {
+  const router = useRouter();
   const cancelled = b.status === "CANCELLED";
+  const [confirming, setConfirming] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onCancel() {
+    setPending(true);
+    setError(null);
+    const res = await fetchJson(`/api/bookings/${b.id}/cancel`, { method: "PATCH" });
+    setPending(false);
+    if (!res.ok) {
+      setError(res.error);
+      setConfirming(false);
+      return;
+    }
+    setConfirming(false);
+    router.refresh();
+  }
+
   return (
     <Card className={cancelled ? "opacity-70" : undefined}>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -44,11 +77,38 @@ function BookingItem({ booking: b }: { booking: ClientBooking }) {
             {b.participants > 1 ? "personnes" : "personne"}
           </p>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone="brand">{ROOM_TYPE_LABELS[b.roomType]}</Badge>
           <Badge tone={cancelled ? "gray" : "green"}>{BOOKING_STATUS_LABELS[b.status] ?? b.status}</Badge>
         </div>
       </div>
+
+      {allowCancel && (
+        <div className="mt-4 border-t border-gray-100 pt-3">
+          {confirming ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-gray-700">Annuler cette réservation ? Cette action est définitive.</p>
+              <div className="flex gap-2">
+                <Button variant="danger" onClick={onCancel} disabled={pending}>
+                  {pending ? "Annulation…" : "Oui, annuler"}
+                </Button>
+                <Button variant="secondary" onClick={() => setConfirming(false)} disabled={pending}>
+                  Non, garder
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button variant="secondary" onClick={() => setConfirming(true)}>
+              Annuler la réservation
+            </Button>
+          )}
+          {error && (
+            <div className="mt-3">
+              <Alert>{error}</Alert>
+            </div>
+          )}
+        </div>
+      )}
     </Card>
   );
 }
