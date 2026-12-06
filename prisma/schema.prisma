@@ -63,6 +63,17 @@ model CenterSettings {
   updatedAt          DateTime @updatedAt
 }
 
+/// US-10: the price grid, one row per room type.
+/// Amounts are stored in millimes (1 TND = 1000 millimes) as integers so no
+/// floating-point drift can creep into money.
+model RoomRate {
+  id             String   @id @default(cuid())
+  type           RoomType @unique
+  hourlyMillimes Int      @default(0)
+  dailyMillimes  Int      @default(0)
+  updatedAt      DateTime @updatedAt
+}
+
 /// A room reservation made by a client.
 model Booking {
   id           String   @id @default(cuid())

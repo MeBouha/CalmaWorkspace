@@ -129,3 +129,37 @@ export const availabilityQuerySchema = z.object({
 export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
 export type SettingsInput = z.infer<typeof settingsSchema>;
 export type RoomInput = z.infer<typeof roomSchema>;
+
+const millimesSchema = (label: string) =>
+  z.coerce
+    .number({ invalid_type_error: `${label} doit être un nombre.` })
+    .int(`${label} doit être un nombre entier de millimes.`)
+    .min(0, `${label} ne peut pas être négatif.`)
+    .max(10_000_000, `${label} est trop élevé.`);
+
+export const roomRateSchema = z
+  .object({
+    type: z.enum(ROOM_TYPES, { errorMap: () => ({ message: "Type de salle invalide." }) }),
+    hourlyMillimes: millimesSchema("Le tarif horaire"),
+    dailyMillimes: millimesSchema("Le tarif journalier"),
+  })
+  .refine((r) => r.dailyMillimes >= r.hourlyMillimes, {
+    message: "Le tarif journalier doit être au moins égal au tarif horaire.",
+    path: ["dailyMillimes"],
+  });
+
+export const roomRatesSchema = z
+  .object({
+    rates: z
+      .array(roomRateSchema)
+      .length(ROOM_TYPES.length, "La grille doit couvrir les quatre types de salle.")
+      .refine((rows) => new Set(rows.map((r) => r.type)).size === rows.length, {
+        message: "Chaque type de salle doit apparaître une seule fois.",
+      }),
+  })
+  .refine((d) => new Set(d.rates.map((r) => r.type)).size === ROOM_TYPES.length, {
+    message: "La grille doit couvrir les quatre types de salle.",
+    path: ["rates"],
+  });
+
+export type RoomRateInput = z.infer<typeof roomRateSchema>;

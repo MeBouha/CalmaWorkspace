@@ -54,6 +54,21 @@ async function main() {
     create: { id: "singleton", openingTime: "08:00", closingTime: "20:00", maxDurationMinutes: 240, bufferMinutes: 15 },
   });
 
+  // US-10: default price grid, in millimes (1 TND = 1000 millimes).
+  const RATES: { type: RoomType; hourlyMillimes: number; dailyMillimes: number }[] = [
+    { type: "INDIVIDUAL", hourlyMillimes: 3000, dailyMillimes: 15000 },
+    { type: "MULTI_PERSON", hourlyMillimes: 5000, dailyMillimes: 25000 },
+    { type: "MEETING", hourlyMillimes: 8000, dailyMillimes: 40000 },
+    { type: "TRAINING", hourlyMillimes: 12000, dailyMillimes: 60000 },
+  ];
+  for (const r of RATES) {
+    await prisma.roomRate.upsert({
+      where: { type: r.type },
+      update: { hourlyMillimes: r.hourlyMillimes, dailyMillimes: r.dailyMillimes },
+      create: r,
+    });
+  }
+
   // Demo bookings, relative to today. Search tomorrow 10:00–11:00 for 5 people:
   // "Salle Réunion A" is taken, only "Salle Formation" shows up.
   // etudiant@calma.tn has upcoming and past bookings for "Mes réservations" (US-09).

@@ -10,6 +10,7 @@ const LINKS: Record<RoleName, { href: string; label: string }[]> = {
   MANAGER: [
     { href: "/manager/agents", label: "Agents" },
     { href: "/manager/rooms", label: "Salles" },
+    { href: "/manager/rates", label: "Tarifs" },
     { href: "/manager/settings", label: "Paramètres" },
   ],
   FOLLOW_UP_AGENT: [{ href: "/agent/planning", label: "Planning" }],
