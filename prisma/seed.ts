@@ -27,13 +27,15 @@ function at(daysFromToday: number, hour: number, minute = 0) {
 }
 
 async function main() {
+  const userIds: Record<string, string> = {};
   for (const u of USERS) {
     const passwordHash = await bcrypt.hash(u.password, 12);
-    await prisma.user.upsert({
+    const user = await prisma.user.upsert({
       where: { email: u.email },
       update: { fullName: u.fullName, role: u.role, clientType: u.clientType ?? null, active: true, passwordHash },
       create: { email: u.email, fullName: u.fullName, role: u.role, clientType: u.clientType, passwordHash },
     });
+    userIds[u.email] = user.id;
   }
 
   const roomIds: Record<string, string> = {};
@@ -54,17 +56,24 @@ async function main() {
 
   // Demo bookings, relative to today. Search tomorrow 10:00–11:00 for 5 people:
   // "Salle Réunion A" is taken, only "Salle Formation" shows up.
+  // etudiant@calma.tn has upcoming and past bookings for "Mes réservations" (US-09).
+  const student = userIds["etudiant@calma.tn"];
+  const dev = userIds["dev@calma.tn"];
+  const entrepreneur = userIds["entrepreneur@calma.tn"];
   await prisma.booking.deleteMany();
   await prisma.booking.createMany({
     data: [
-      { roomId: roomIds["Salle Réunion A"], startAt: at(1, 10), endAt: at(1, 12), participants: 6 },
-      { roomId: roomIds["Salle Solo 1"], startAt: at(1, 14), endAt: at(1, 16), participants: 1 },
-      { roomId: roomIds["Salle Formation"], startAt: at(2, 9), endAt: at(2, 13), participants: 15 },
-      { roomId: roomIds["Salle Duo"], startAt: at(0, 18), endAt: at(0, 20), participants: 2 },
+      { userId: entrepreneur, roomId: roomIds["Salle Réunion A"], startAt: at(1, 10), endAt: at(1, 12), participants: 6 },
+      { userId: student, roomId: roomIds["Salle Solo 1"], startAt: at(1, 14), endAt: at(1, 16), participants: 1 },
+      { userId: dev, roomId: roomIds["Salle Formation"], startAt: at(2, 9), endAt: at(2, 13), participants: 15 },
+      { userId: student, roomId: roomIds["Salle Duo"], startAt: at(0, 18), endAt: at(0, 20), participants: 2 },
+      { userId: student, roomId: roomIds["Salle Duo"], startAt: at(5, 10), endAt: at(5, 12), participants: 2, status: "CANCELLED" },
+      { userId: student, roomId: roomIds["Salle Solo 1"], startAt: at(-3, 9), endAt: at(-3, 11), participants: 1 },
+      { userId: student, roomId: roomIds["Salle Réunion A"], startAt: at(-10, 14), endAt: at(-10, 16), participants: 5 },
     ],
   });
 
-  console.log(`Seed OK: ${USERS.length} utilisateurs, ${ROOMS.length} salles, 4 réservations de démo.`);
+  console.log(`Seed OK: ${USERS.length} utilisateurs, ${ROOMS.length} salles, 7 réservations de démo.`);
 }
 
 main()

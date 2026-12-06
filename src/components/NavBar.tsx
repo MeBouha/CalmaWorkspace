@@ -3,7 +3,10 @@ import { LogoutButton } from "./LogoutButton";
 import { ROLE_LABELS, type RoleName } from "@/lib/roles";
 
 const LINKS: Record<RoleName, { href: string; label: string }[]> = {
-  CLIENT: [{ href: "/client/availability", label: "Disponibilités" }],
+  CLIENT: [
+    { href: "/client/availability", label: "Disponibilités" },
+    { href: "/client/bookings", label: "Mes réservations" },
+  ],
   MANAGER: [
     { href: "/manager/agents", label: "Agents" },
     { href: "/manager/rooms", label: "Salles" },
