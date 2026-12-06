@@ -1,6 +1,9 @@
-import { Badge, Card } from "./ui";
+﻿import { Badge, Button, Card } from "./ui";
 import { ROOM_TYPE_LABELS } from "@/lib/roles";
+import { formatTND } from "@/lib/rates";
 import type { RoomDTO } from "@/lib/rooms";
+
+export type RoomSearchResult = RoomDTO & { totalMillimes: number };
 
 export function EquipmentChips({ items }: { items: string[] }) {
   if (items.length === 0) return <p className="text-xs text-gray-500">Aucun équipement renseigné</p>;
@@ -15,9 +18,20 @@ export function EquipmentChips({ items }: { items: string[] }) {
   );
 }
 
-export function RoomCard({ room }: { room: Pick<RoomDTO, "name" | "type" | "capacity" | "equipment"> }) {
+export function RoomCard({
+  room,
+  actionLabel,
+  onAction,
+  disabled,
+}: {
+  room: RoomSearchResult | Pick<RoomDTO, "name" | "type" | "capacity" | "equipment">;
+  actionLabel?: string;
+  onAction?: () => void;
+  disabled?: boolean;
+}) {
+  const totalMillimes = "totalMillimes" in room ? room.totalMillimes : undefined;
   return (
-    <Card>
+    <Card className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold text-brand-900">{room.name}</h3>
         <Badge tone="brand">{ROOM_TYPE_LABELS[room.type]}</Badge>
@@ -28,6 +42,18 @@ export function RoomCard({ room }: { room: Pick<RoomDTO, "name" | "type" | "capa
       <div className="mt-3">
         <EquipmentChips items={room.equipment} />
       </div>
+      {totalMillimes !== undefined && (
+        <p className="mt-4 text-sm font-medium text-brand-900">
+          Prix : <span className="text-base">{formatTND(totalMillimes)}</span>
+        </p>
+      )}
+      {actionLabel && onAction && (
+        <div className="mt-4 pt-2">
+          <Button onClick={onAction} disabled={disabled} className="w-full">
+            {actionLabel}
+          </Button>
+        </div>
+      )}
     </Card>
   );
 }

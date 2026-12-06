@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @jest-environment jsdom
  */
 import { render, screen, within } from "@testing-library/react";
@@ -19,11 +19,12 @@ const booking = (patch: Partial<ClientBooking> = {}): ClientBooking => ({
   endAt: new Date(2026, 11, 15, 12, 0),
   participants: 6,
   status: "CONFIRMED",
+  totalMillimes: 16000,
   ...patch,
 });
 
 describe("BookingList", () => {
-  it("shows room, French date, time range, participants, type and status", () => {
+  it("shows room, French date, time range, participants, type, status and price", () => {
     render(<BookingList title="À venir" bookings={[booking()]} emptyText="Rien" />);
     const section = screen.getByRole("region", { name: /À venir/ });
     expect(within(section).getByRole("heading", { name: "Salle Réunion A" })).toBeInTheDocument();
@@ -31,6 +32,7 @@ describe("BookingList", () => {
     expect(within(section).getByText("10:00 – 12:00 · 6 personnes")).toBeInTheDocument();
     expect(within(section).getByText("Réunion")).toBeInTheDocument();
     expect(within(section).getByText("Confirmée")).toBeInTheDocument();
+    expect(within(section).getByText("Prix : 16,000 TND")).toBeInTheDocument();
   });
 
   it("labels cancelled bookings", () => {
