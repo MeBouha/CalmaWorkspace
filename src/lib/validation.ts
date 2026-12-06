@@ -110,20 +110,20 @@ export const settingsSchema = z
 export const availabilityQuerySchema = z.object({
   date: z
     .string({ required_error: "La date est requise." })
-    .regex(DATE_RE, "La date doit Ǧtre au format AAAA-MM-JJ.")
+    .regex(DATE_RE, "La date doit être au format AAAA-MM-JJ.")
     .refine((d) => {
       const parsed = parse(d, "yyyy-MM-dd", new Date());
       return isValid(parsed) && format(parsed, "yyyy-MM-dd") === d;
     }, "Date invalide."),
-  startTime: timeSchema("L'heure de dǸbut"),
+  startTime: timeSchema("L'heure de début"),
   durationMinutes: z.coerce
-    .number({ invalid_type_error: "La durǸe doit Ǧtre un nombre." })
-    .int("La durǸe doit Ǧtre un nombre entier de minutes.")
-    .positive("La durǸe doit Ǧtre supǸrieure �� 0."),
+    .number({ invalid_type_error: "La durée doit être un nombre." })
+    .int("La durée doit être un nombre entier de minutes.")
+    .positive("La durée doit être supérieure à 0."),
   participants: z.coerce
-    .number({ invalid_type_error: "Le nombre de personnes doit Ǧtre un nombre." })
-    .int("Le nombre de personnes doit Ǧtre un entier.")
-    .positive("Le nombre de personnes doit Ǧtre supǸrieur �� 0."),
+    .number({ invalid_type_error: "Le nombre de personnes doit être un nombre." })
+    .int("Le nombre de personnes doit être un entier.")
+    .positive("Le nombre de personnes doit être supérieur à 0."),
   roomType: z
     .enum(ROOM_TYPES, { errorMap: () => ({ message: "Type de salle invalide." }) })
     .optional(),
@@ -137,20 +137,20 @@ export const createBookingSchema = z.object({
   roomId: z.string({ required_error: "La salle est requise." }).min(1, "La salle est requise."),
   date: z
     .string({ required_error: "La date est requise." })
-    .regex(DATE_RE, "La date doit Ǧtre au format AAAA-MM-JJ.")
+    .regex(DATE_RE, "La date doit être au format AAAA-MM-JJ.")
     .refine((d) => {
       const parsed = parse(d, "yyyy-MM-dd", new Date());
       return isValid(parsed) && format(parsed, "yyyy-MM-dd") === d;
     }, "Date invalide."),
-  startTime: timeSchema("L'heure de dǸbut"),
+  startTime: timeSchema("L'heure de début"),
   durationMinutes: z.coerce
-    .number({ invalid_type_error: "La durǸe doit Ǧtre un nombre." })
-    .int("La durǸe doit Ǧtre un nombre entier de minutes.")
-    .positive("La durǸe doit Ǧtre supǸrieure �� 0."),
+    .number({ invalid_type_error: "La durée doit être un nombre." })
+    .int("La durée doit être un nombre entier de minutes.")
+    .positive("La durée doit être supérieure à 0."),
   participants: z.coerce
-    .number({ invalid_type_error: "Le nombre de personnes doit Ǧtre un nombre." })
-    .int("Le nombre de personnes doit Ǧtre un entier.")
-    .positive("Le nombre de personnes doit Ǧtre supǸrieur �� 0."),
+    .number({ invalid_type_error: "Le nombre de personnes doit être un nombre." })
+    .int("Le nombre de personnes doit être un entier.")
+    .positive("Le nombre de personnes doit être supérieur à 0."),
 });
 
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
