@@ -7,6 +7,7 @@ import { createUser, disconnect, makeRequest, resetDb } from "../helpers";
 const DAY = format(addDays(new Date(), 5), "yyyy-MM-dd");
 
 async function seedRooms() {
+  const owner = await createUser("CLIENT");
   const mk = (name: string, type: "INDIVIDUAL" | "MULTI_PERSON" | "MEETING" | "TRAINING", capacity: number, active = true) =>
     prisma.room.create({ data: { name, type, capacity, active, equipment: JSON.stringify(["Wi-Fi"]) } });
   const solo = await mk("Solo", "INDIVIDUAL", 1);
@@ -15,9 +16,9 @@ async function seedRooms() {
   const training = await mk("Formation", "TRAINING", 20);
   await mk("Fermée", "TRAINING", 30, false);
   // Réunion busy 10:00–12:00
-  await prisma.booking.create({ data: { roomId: meeting.id, participants: 6, ...buildSlot(DAY, "10:00", 120) } });
+  await prisma.booking.create({ data: { userId: owner.id, roomId: meeting.id, participants: 6, ...buildSlot(DAY, "10:00", 120) } });
   // Cancelled bookings never block a room
-  await prisma.booking.create({ data: { roomId: training.id, participants: 6, status: "CANCELLED", ...buildSlot(DAY, "10:00", 120) } });
+  await prisma.booking.create({ data: { userId: owner.id, roomId: training.id, participants: 6, status: "CANCELLED", ...buildSlot(DAY, "10:00", 120) } });
   return { solo, duo, meeting, training };
 }
 

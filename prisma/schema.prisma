@@ -38,6 +38,7 @@ model User {
   active       Boolean     @default(true)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
+  bookings     Booking[]
 }
 
 model Room {
@@ -62,15 +63,19 @@ model CenterSettings {
   updatedAt          DateTime @updatedAt
 }
 
-/// Read-only in Sprint 1: only used by the availability search.
+/// A room reservation made by a client.
 model Booking {
   id           String   @id @default(cuid())
   roomId       String
+  /// The client who made the booking.
+  userId       String
   startAt      DateTime
   endAt        DateTime
   participants Int
   status       String   @default("CONFIRMED")
   room         Room     @relation(fields: [roomId], references: [id])
+  user         User     @relation(fields: [userId], references: [id])
 
   @@index([roomId, startAt])
+  @@index([userId, startAt])
 }
