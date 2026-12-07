@@ -76,16 +76,18 @@ model RoomRate {
 
 /// A room reservation made by a client.
 model Booking {
-  id           String   @id @default(cuid())
-  roomId       String
+  id            String   @id @default(cuid())
+  roomId        String
   /// The client who made the booking.
-  userId       String
-  startAt      DateTime
-  endAt        DateTime
-  participants Int
-  status       String   @default("CONFIRMED")
-  room         Room     @relation(fields: [roomId], references: [id])
-  user         User     @relation(fields: [userId], references: [id])
+  userId        String
+  startAt       DateTime
+  endAt         DateTime
+  participants  Int
+  status        String   @default("CONFIRMED")
+  /// Total price snapshot in millimes (1 TND = 1000). Null for legacy rows.
+  totalMillimes Int?
+  room          Room     @relation(fields: [roomId], references: [id])
+  user          User     @relation(fields: [userId], references: [id])
 
   @@index([roomId, startAt])
   @@index([userId, startAt])

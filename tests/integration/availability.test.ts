@@ -1,4 +1,4 @@
-import { addDays, format } from "date-fns";
+﻿import { addDays, format } from "date-fns";
 import { GET as availability } from "@/app/api/availability/route";
 import { prisma } from "@/lib/prisma";
 import { buildSlot } from "@/lib/availability";
@@ -36,11 +36,16 @@ beforeEach(async () => {
 });
 afterAll(disconnect);
 
-describe("US-06 client searches free rooms", () => {
+describe("US-06/US-07 client searches free rooms", () => {
   it("filters by capacity and excludes inactive rooms", async () => {
     const res = await search({ date: DAY, startTime: "15:00", durationMinutes: 60, participants: 2 });
     expect(res.status).toBe(200);
     expect(await names(res)).toEqual(["Duo", "Réunion", "Formation"]);
+  });
+
+  it("filters by room nature (type)", async () => {
+    const res = await search({ date: DAY, startTime: "15:00", durationMinutes: 60, participants: 1, roomType: "MEETING" });
+    expect(await names(res)).toEqual(["Réunion"]);
   });
 
   it("excludes a room with an overlapping booking", async () => {
@@ -49,7 +54,7 @@ describe("US-06 client searches free rooms", () => {
   });
 
   it("applies the buffer around existing bookings", async () => {
-    // Booking ends 12:00, buffer 15 → 12:10 conflicts, 12:15 is free.
+    // Booking ends 12:00, buffer 15 => 12:10 conflicts, 12:15 is free.
     expect(await names(await search({ date: DAY, startTime: "12:10", durationMinutes: 30, participants: 5 }))).toEqual(["Formation"]);
     expect(await names(await search({ date: DAY, startTime: "12:15", durationMinutes: 30, participants: 5 }))).toEqual([
       "Réunion",
@@ -62,9 +67,11 @@ describe("US-06 client searches free rooms", () => {
     expect((await res.json()).rooms).toEqual([]);
   });
 
-  it("returns room details with parsed equipment", async () => {
+  it("returns room details with parsed equipment and computed price (US-11)", async () => {
     const res = await search({ date: DAY, startTime: "15:00", durationMinutes: 60, participants: 20 });
-    expect((await res.json()).rooms[0]).toMatchObject({ name: "Formation", type: "TRAINING", capacity: 20, equipment: ["Wi-Fi"] });
+    const body = await res.json();
+    expect(body.rooms[0]).toMatchObject({ name: "Formation", type: "TRAINING", capacity: 20, equipment: ["Wi-Fi"] });
+    expect(body.rooms[0].totalMillimes).toBe(12000);
   });
 
   it.each([

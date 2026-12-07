@@ -18,6 +18,7 @@ export type ClientBooking = {
   endAt: Date;
   participants: number;
   status: string;
+  totalMillimes: number | null;
 };
 
 /**
@@ -39,6 +40,7 @@ export async function getClientBookings(userId: string, now: Date = new Date()) 
     endAt: b.endAt,
     participants: b.participants,
     status: b.status,
+    totalMillimes: b.totalMillimes ?? null,
   }));
   const cancelled = bookings.filter((b) => b.status === "CANCELLED").reverse();
   const active = bookings.filter((b) => b.status !== "CANCELLED");
@@ -97,6 +99,7 @@ export async function cancelBooking(
       endAt: updated.endAt,
       participants: updated.participants,
       status: updated.status,
+      totalMillimes: updated.totalMillimes ?? null,
     },
   };
 }

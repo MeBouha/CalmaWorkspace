@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,6 +7,7 @@ import { fr } from "date-fns/locale";
 import { Alert, Badge, Button, Card } from "./ui";
 import { ROOM_TYPE_LABELS } from "@/lib/roles";
 import { BOOKING_STATUS_LABELS, type ClientBooking } from "@/lib/bookings";
+import { formatTND } from "@/lib/rates";
 import { fetchJson } from "@/lib/fetch-json";
 
 type Props = {
@@ -76,6 +77,9 @@ function BookingItem({ booking: b, allowCancel }: { booking: ClientBooking; allo
             {format(b.startAt, "HH:mm")} – {format(b.endAt, "HH:mm")} · {b.participants}{" "}
             {b.participants > 1 ? "personnes" : "personne"}
           </p>
+          {b.totalMillimes != null && (
+            <p className="mt-1 text-sm font-medium text-brand-900">Prix : {formatTND(b.totalMillimes)}</p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone="brand">{ROOM_TYPE_LABELS[b.roomType]}</Badge>
@@ -90,7 +94,7 @@ function BookingItem({ booking: b, allowCancel }: { booking: ClientBooking; allo
               <p className="text-sm text-gray-700">Annuler cette réservation ? Cette action est définitive.</p>
               <div className="flex gap-2">
                 <Button variant="danger" onClick={onCancel} disabled={pending}>
-                  {pending ? "Annulation…" : "Oui, annuler"}
+                  {pending ? "Annulation..." : "Oui, annuler"}
                 </Button>
                 <Button variant="secondary" onClick={() => setConfirming(false)} disabled={pending}>
                   Non, garder

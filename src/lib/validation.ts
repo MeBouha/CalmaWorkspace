@@ -124,11 +124,36 @@ export const availabilityQuerySchema = z.object({
     .number({ invalid_type_error: "Le nombre de personnes doit être un nombre." })
     .int("Le nombre de personnes doit être un entier.")
     .positive("Le nombre de personnes doit être supérieur à 0."),
+  roomType: z
+    .enum(ROOM_TYPES, { errorMap: () => ({ message: "Type de salle invalide." }) })
+    .optional(),
 });
 
 export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
 export type SettingsInput = z.infer<typeof settingsSchema>;
 export type RoomInput = z.infer<typeof roomSchema>;
+
+export const createBookingSchema = z.object({
+  roomId: z.string({ required_error: "La salle est requise." }).min(1, "La salle est requise."),
+  date: z
+    .string({ required_error: "La date est requise." })
+    .regex(DATE_RE, "La date doit être au format AAAA-MM-JJ.")
+    .refine((d) => {
+      const parsed = parse(d, "yyyy-MM-dd", new Date());
+      return isValid(parsed) && format(parsed, "yyyy-MM-dd") === d;
+    }, "Date invalide."),
+  startTime: timeSchema("L'heure de début"),
+  durationMinutes: z.coerce
+    .number({ invalid_type_error: "La durée doit être un nombre." })
+    .int("La durée doit être un nombre entier de minutes.")
+    .positive("La durée doit être supérieure à 0."),
+  participants: z.coerce
+    .number({ invalid_type_error: "Le nombre de personnes doit être un nombre." })
+    .int("Le nombre de personnes doit être un entier.")
+    .positive("Le nombre de personnes doit être supérieur à 0."),
+});
+
+export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 
 const millimesSchema = (label: string) =>
   z.coerce
