@@ -5,7 +5,7 @@ import { getPayableBookings } from "@/lib/receipts";
 
 export const metadata = { title: "Paiements · Calma WorkSpace" };
 
-// US-13: the payment agent issues a numbered receipt for a confirmed booking.
+// US-12 + US-13: the payment agent records payments and issues numbered receipts.
 export default async function PaymentsPage() {
   await requirePageRole(["PAYMENT_AGENT"]);
   const bookings = await getPayableBookings();
@@ -13,7 +13,7 @@ export default async function PaymentsPage() {
     <>
       <PageHeader
         title="Paiements et reçus"
-        subtitle="Émettez un reçu numéroté pour une réservation confirmée, puis imprimez-le pour le client."
+        subtitle="Enregistrez l'encaissement d'une réservation confirmée, puis émettez et imprimez son reçu numéroté."
       />
       <PaymentsManager initialBookings={bookings} />
     </>

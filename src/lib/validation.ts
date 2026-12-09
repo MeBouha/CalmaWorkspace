@@ -2,6 +2,7 @@ import { z } from "zod";
 import { parseDateParam } from "./date-param";
 import { AGENT_ROLES, CLIENT_TYPES, ROOM_TYPES } from "./roles";
 import { SUBSCRIPTION_PLAN_IDS } from "./subscription-plans";
+import { PAYMENT_METHODS } from "./payment-methods";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -209,3 +210,21 @@ export const dashboardQuerySchema = z.object({
 });
 
 export type DashboardQuery = z.infer<typeof dashboardQuerySchema>;
+
+// US-12: the payment agent records how the booking was paid.
+export const recordPaymentSchema = z.object({
+  method: z.enum(PAYMENT_METHODS, {
+    errorMap: () => ({ message: "Mode de paiement invalide." }),
+  }),
+});
+
+export type RecordPaymentInput = z.infer<typeof recordPaymentSchema>;
+
+// B-03: marking one notification read (or every notification when id is omitted).
+export const markNotificationsReadSchema = z
+  .object({
+    id: z.string().trim().min(1, "Notification invalide.").optional(),
+  })
+  .default({});
+
+export type MarkNotificationsReadInput = z.infer<typeof markNotificationsReadSchema>;

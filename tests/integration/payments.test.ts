@@ -58,6 +58,9 @@ describe("US-13 GET /api/agent/payments", () => {
       roomName: "Salle Réunion",
       roomType: "MEETING",
       totalMillimes: 8000,
+      paymentStatus: "UNPAID",
+      paidAt: null,
+      paymentMethod: null,
       receipt: null,
     });
   });

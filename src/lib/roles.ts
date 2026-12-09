@@ -27,6 +27,7 @@ const PROTECTED: { prefix: string; roles: readonly RoleName[] }[] = [
   { prefix: "/api/availability", roles: ["CLIENT"] },
   { prefix: "/api/bookings", roles: ["CLIENT"] },
   { prefix: "/api/subscriptions", roles: ["CLIENT"] },
+  { prefix: "/api/notifications", roles: ["CLIENT"] },
 ];
 
 function matches(pathname: string, prefix: string) {

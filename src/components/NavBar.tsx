@@ -7,6 +7,7 @@ const LINKS: Record<RoleName, { href: string; label: string }[]> = {
     { href: "/client/availability", label: "Disponibilités" },
     { href: "/client/bookings", label: "Mes réservations" },
     { href: "/client/subscription", label: "Abonnement" },
+    { href: "/client/notifications", label: "Notifications" },
   ],
   MANAGER: [
     { href: "/manager/dashboard", label: "Tableau de bord" },
@@ -19,9 +20,9 @@ const LINKS: Record<RoleName, { href: string; label: string }[]> = {
   PAYMENT_AGENT: [{ href: "/agent/payments", label: "Paiements" }],
 };
 
-type Props = { user: { fullName: string; role: RoleName } | null };
+type Props = { user: { fullName: string; role: RoleName } | null; unreadCount?: number };
 
-export function NavBar({ user }: Props) {
+export function NavBar({ user, unreadCount = 0 }: Props) {
   return (
     <header className="border-b border-brand-100 bg-white print:hidden">
       <nav aria-label="Navigation principale" className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
@@ -36,6 +37,14 @@ export function NavBar({ user }: Props) {
                 <li key={l.href}>
                   <Link href={l.href} className="rounded-lg px-3 py-1.5 text-sm text-gray-700 hover:bg-brand-50 hover:text-brand-700">
                     {l.label}
+                    {l.href === "/client/notifications" && unreadCount > 0 && (
+                      <span
+                        aria-label={`${unreadCount} non lue${unreadCount > 1 ? "s" : ""}`}
+                        className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[11px] font-semibold text-white"
+                      >
+                        {unreadCount}
+                      </span>
+                    )}
                   </Link>
                 </li>
               ))}

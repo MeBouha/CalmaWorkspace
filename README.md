@@ -74,13 +74,23 @@ the availability search has something to check against. The agent pages are plac
 | US-08 | Every booking refusal rule in one pure module | `src/lib/booking-rules.ts` |
 | US-09 | Client sees upcoming/past/cancelled bookings | `/client/bookings` |
 | US-10 | Manager sets hourly and daily rates per room type | `/manager/rates`, `/api/manager/rates` |
+| US-12 | Payment agent records the payment of a booking | `/agent/payments`, `PATCH /api/agent/payments/:bookingId/payment` |
 | US-13 | Payment agent issues and prints a numbered receipt | `/agent/payments`, `/agent/payments/[bookingId]/receipt`, `POST /api/agent/payments/:bookingId/receipt` |
 | US-14 | Follow-up agent sees the day's planning by room | `/agent/planning`, `GET /api/planning` |
 | B-01 | Client subscribes to a monthly plan with discount and hours | `/client/subscription`, `/api/subscriptions` |
+| B-03 | Client receives a confirmation and a reminder before the session | `/client/notifications`, `GET/PATCH /api/notifications` |
 | B-04 | Manager consults occupancy, revenue and most requested rooms | `/manager/dashboard`, `GET /api/manager/dashboard?days=30` |
+
+**Payment demo:** log in as `paiement@calma.tn`, then record an "Espèces" or "Carte" payment for a
+confirmed booking. The agent and timestamp are stored, the planning immediately shows it as paid, and a
+booking can only be paid once (cancelled bookings are refused).
 
 **Receipt demo:** log in as `paiement@calma.tn`, issue a receipt for a confirmed booking, then print it.
 Receipts are numbered sequentially (`REC-000001`, `REC-000002`, …) and can only be issued once per booking.
+
+**Notification demo:** log in as `etudiant@calma.tn` and open `/client/notifications`. Every new booking
+creates a confirmation; a reminder is created as soon as the session starts within 24 hours. The unread
+count appears in the navigation bar and messages can be marked read one by one or all at once.
 
 **Dashboard demo:** log in as `manager@calma.tn`, open `/manager/dashboard` and switch between the
 7, 30 and 90-day windows. Occupancy compares confirmed booking minutes with the opening hours of active
@@ -96,7 +106,7 @@ rooms; revenue uses the price snapshot stored on each booking; the room table ra
 - Booking stores `subscriptionId`, `subscriptionHoursUsed` and `discountMillimes` so the balance can be
   audited and refunded.
 - Cancelling at least 2 h before the start refunds the consumed hours.
-- Collecting the money for the plan is left to the payment stories (US-12/US-13).
+- US-12 records payments for bookings; the price of the plan itself is not collected online.
 
 ## Project layout
 

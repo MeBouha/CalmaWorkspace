@@ -29,18 +29,20 @@ enum RoomType {
 }
 
 model User {
-  id            String         @id @default(cuid())
-  email         String         @unique
-  passwordHash  String
-  fullName      String
-  role          Role
-  clientType    ClientType?
-  active        Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  bookings      Booking[]
-  receipts      Receipt[]
-  subscriptions Subscription[]
+  id               String         @id @default(cuid())
+  email            String         @unique
+  passwordHash     String
+  fullName         String
+  role             Role
+  clientType       ClientType?
+  active           Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  bookings         Booking[]
+  receipts         Receipt[]
+  subscriptions    Subscription[]
+  notifications    Notification[]
+  paymentsRecorded Booking[]      @relation("RecordedPayments")
 }
 
 model Room {
@@ -78,35 +80,42 @@ model RoomRate {
 
 /// A room reservation made by a client.
 model Booking {
-  id                    String        @id @default(cuid())
+  id                    String         @id @default(cuid())
   roomId                String
   /// The client who made the booking.
   userId                String
   startAt               DateTime
   endAt                 DateTime
   participants          Int
-  status                String        @default("CONFIRMED")
+  status                String         @default("CONFIRMED")
   /// Total price snapshot in millimes (1 TND = 1000). Null for legacy rows.
   totalMillimes         Int?
   /// Payment state for the daily planning (US-14). Written by the payment agent (US-12).
-  paymentStatus         String        @default("UNPAID")
+  paymentStatus         String         @default("UNPAID")
   /// Set when the payment agent records the payment (US-12).
   paidAt                DateTime?
+  /// US-12: CASH or CARD, set with the payment.
+  paymentMethod         String?
+  /// US-12: the payment agent who recorded the payment.
+  paidById              String?
   /// B-01: the subscription used when this booking was paid, if any.
   subscriptionId        String?
   /// B-01: billable hours deducted from the subscription for this booking.
-  subscriptionHoursUsed Int           @default(0)
+  subscriptionHoursUsed Int            @default(0)
   /// B-01: discount granted by the subscription, in millimes.
-  discountMillimes      Int           @default(0)
-  room                  Room          @relation(fields: [roomId], references: [id])
-  user                  User          @relation(fields: [userId], references: [id])
-  subscription          Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  discountMillimes      Int            @default(0)
+  room                  Room           @relation(fields: [roomId], references: [id])
+  user                  User           @relation(fields: [userId], references: [id])
+  subscription          Subscription?  @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   receipt               Receipt?
+  paidBy                User?          @relation("RecordedPayments", fields: [paidById], references: [id], onDelete: SetNull)
+  notifications         Notification[]
 
   @@index([roomId, startAt])
   @@index([userId, startAt])
   @@index([startAt])
   @@index([subscriptionId])
+  @@index([paidById])
 }
 
 /// B-01: a monthly plan bought by a client. Hours are "billable hours"
@@ -155,4 +164,22 @@ model Receipt {
 model ReceiptCounter {
   id         String @id @default("receipt")
   lastNumber Int    @default(0)
+}
+
+/// B-03: an in-app message sent to a client. CONFIRMATION is created when the
+/// booking is made; REMINDER is created when the session is within 24 hours.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  bookingId String?
+  /// CONFIRMATION | REMINDER
+  type      String
+  message   String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking   Booking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, type])
+  @@index([userId, readAt])
 }

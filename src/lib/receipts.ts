@@ -37,6 +37,10 @@ export type PayableBooking = {
   endAt: string;
   participants: number;
   totalMillimes: number | null;
+  paymentStatus: string;
+  paidAt: string | null;
+  paymentMethod: string | null;
+  paidByName: string | null;
   receipt: { id: string; number: number; numberLabel: string; issuedAt: string } | null;
 };
 
@@ -59,6 +63,7 @@ type ReceiptWithRelations = Prisma.ReceiptGetPayload<{ include: typeof receiptIn
 const payableInclude = {
   room: { select: { name: true, type: true } },
   user: { select: { fullName: true } },
+  paidBy: { select: { fullName: true } },
   receipt: { select: { id: true, number: true, issuedAt: true } },
 } satisfies Prisma.BookingInclude;
 
@@ -95,6 +100,10 @@ function toPayableBooking(row: PayableBookingRow): PayableBooking {
     endAt: row.endAt.toISOString(),
     participants: row.participants,
     totalMillimes: row.totalMillimes ?? null,
+    paymentStatus: row.paymentStatus,
+    paidAt: row.paidAt?.toISOString() ?? null,
+    paymentMethod: row.paymentMethod,
+    paidByName: row.paidBy?.fullName ?? null,
     receipt: row.receipt
       ? {
           id: row.receipt.id,

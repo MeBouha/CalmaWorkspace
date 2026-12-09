@@ -10,6 +10,7 @@ import { checkBooking } from "@/lib/booking-rules";
 import { computePrice, getRateMap } from "@/lib/rates";
 import { consumeSubscriptionHours } from "@/lib/subscriptions";
 import { priceWithSubscription, toBenefit } from "@/lib/subscription-plans";
+import { createBookingConfirmation } from "@/lib/notifications";
 
 // US-07/US-11: create the reservation and snapshot its price.
 // US-08: every refusal rule lives in checkBooking, evaluated inside the transaction.
@@ -76,6 +77,8 @@ export async function POST(req: NextRequest) {
       },
       include: { room: { select: { name: true, type: true } } },
     });
+    // B-03: the confirmation is part of the same transaction as the booking.
+    await createBookingConfirmation(tx, booking, booking.room.name);
     return { ok: true as const, booking };
   });
 

@@ -7,6 +7,7 @@ import { SESSION_COOKIE, signSession } from "@/lib/session";
 export async function resetDb() {
   await prisma.receipt.deleteMany();
   await prisma.receiptCounter.deleteMany();
+  await prisma.notification.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.subscription.deleteMany();
   await prisma.room.deleteMany();

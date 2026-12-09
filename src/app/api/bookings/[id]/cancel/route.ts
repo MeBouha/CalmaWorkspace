@@ -3,7 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
 import { cancelBooking } from "@/lib/bookings";
 
-// B-03: a client cancels their own booking. Soft cancel (status CANCELLED), never a delete.
+// US-09: a client cancels their own booking. Soft cancel (status CANCELLED), never a delete.
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireRole(req, ["CLIENT"]);
   if (guard.response) return guard.response;

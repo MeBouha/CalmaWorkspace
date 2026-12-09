@@ -1,6 +1,7 @@
 import { PrismaClient, type ClientType, type Role, type RoomType } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { addDays, setHours, setMinutes, startOfDay } from "date-fns";
+import { buildConfirmationMessage, buildReminderMessage, isReminderDue } from "../src/lib/notifications";
 
 const prisma = new PrismaClient();
 
@@ -77,10 +78,12 @@ async function main() {
   const pupil = userIds["eleve@calma.tn"];
   const dev = userIds["dev@calma.tn"];
   const entrepreneur = userIds["entrepreneur@calma.tn"];
+  const paymentAgent = userIds["paiement@calma.tn"];
 
-  // US-13 receipts reference bookings, so clear them first to keep the seed idempotent.
+  // Receipts and notifications reference bookings, so clear them first.
   await prisma.receipt.deleteMany();
   await prisma.receiptCounter.deleteMany();
+  await prisma.notification.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.subscription.deleteMany();
   const studentSubscription = await prisma.subscription.create({
@@ -105,13 +108,53 @@ async function main() {
     { userId: student, roomId: roomIds["Salle Solo 1"], startAt: at(-3, 9), endAt: at(-3, 11), participants: 1, totalMillimes: 6000 },
     { userId: student, roomId: roomIds["Salle Réunion A"], startAt: at(-10, 14), endAt: at(-10, 16), participants: 5, totalMillimes: 16000 },
     // Today — planning (US-14)
-    { userId: pupil, roomId: roomIds["Salle Solo 1"], startAt: at(0, 9), endAt: at(0, 11), participants: 1, totalMillimes: 6000, paymentStatus: "PAID", paidAt: at(0, 8, 45) },
-    { userId: student, roomId: roomIds["Salle Duo"], startAt: at(0, 9, 30), endAt: at(0, 12, 30), participants: 2, totalMillimes: 12000, discountMillimes: 3000, subscriptionId: studentSubscription.id, subscriptionHoursUsed: 3, paymentStatus: "PAID", paidAt: at(0, 9) },
+    { userId: pupil, roomId: roomIds["Salle Solo 1"], startAt: at(0, 9), endAt: at(0, 11), participants: 1, totalMillimes: 6000, paymentStatus: "PAID", paidAt: at(0, 8, 45), paymentMethod: "CASH", paidById: paymentAgent },
+    { userId: student, roomId: roomIds["Salle Duo"], startAt: at(0, 9, 30), endAt: at(0, 12, 30), participants: 2, totalMillimes: 12000, discountMillimes: 3000, subscriptionId: studentSubscription.id, subscriptionHoursUsed: 3, paymentStatus: "PAID", paidAt: at(0, 9), paymentMethod: "CARD", paidById: paymentAgent },
     { userId: entrepreneur, roomId: roomIds["Salle Réunion A"], startAt: at(0, 14), endAt: at(0, 16), participants: 6, totalMillimes: 16000 },
     { userId: dev, roomId: roomIds["Salle Formation"], startAt: at(0, 14), endAt: at(0, 18), participants: 15, totalMillimes: 48000 },
-    { userId: student, roomId: roomIds["Salle Réunion A"], startAt: at(0, 16, 30), endAt: at(0, 18), participants: 4, totalMillimes: 16000, paymentStatus: "PAID", paidAt: at(0, 16) },
+    { userId: student, roomId: roomIds["Salle Réunion A"], startAt: at(0, 16, 30), endAt: at(0, 18), participants: 4, totalMillimes: 16000, paymentStatus: "PAID", paidAt: at(0, 16), paymentMethod: "CASH", paidById: paymentAgent },
   ];
   await prisma.booking.createMany({ data: BOOKINGS });
+
+  // B-03: give the demo client a confirmation per upcoming booking, plus the
+  // reminders that are already due (sessions starting within 24 hours).
+  const now = new Date();
+  const upcoming = await prisma.booking.findMany({
+    where: { status: "CONFIRMED", startAt: { gt: now } },
+    include: { room: { select: { name: true } } },
+  });
+  for (const booking of upcoming) {
+    await prisma.notification.upsert({
+      where: { bookingId_type: { bookingId: booking.id, type: "CONFIRMATION" } },
+      update: {},
+      create: {
+        userId: booking.userId,
+        bookingId: booking.id,
+        type: "CONFIRMATION",
+        message: buildConfirmationMessage({
+          roomName: booking.room.name,
+          startAt: booking.startAt,
+          endAt: booking.endAt,
+        }),
+      },
+    });
+    if (isReminderDue(booking, now)) {
+      await prisma.notification.upsert({
+        where: { bookingId_type: { bookingId: booking.id, type: "REMINDER" } },
+        update: {},
+        create: {
+          userId: booking.userId,
+          bookingId: booking.id,
+          type: "REMINDER",
+          message: buildReminderMessage({
+            roomName: booking.room.name,
+            startAt: booking.startAt,
+            endAt: booking.endAt,
+          }),
+        },
+      });
+    }
+  }
 
   console.log(`Seed OK: ${USERS.length} utilisateurs, ${ROOMS.length} salles, ${BOOKINGS.length} réservations de démo.`);
 }

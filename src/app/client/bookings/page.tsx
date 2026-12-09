@@ -6,7 +6,7 @@ import { CANCELLATION_MIN_HOURS, canCancelBooking, getClientBookings } from "@/l
 
 export const metadata = { title: "Mes réservations · Calma WorkSpace" };
 
-// US-09 + B-03: a client sees their own bookings and can cancel those still eligible.
+// US-09: a client sees their own bookings and can cancel those still eligible.
 // Only their own (filtered by session user id).
 export default async function MyBookingsPage() {
   const user = await requirePageRole(["CLIENT"]);

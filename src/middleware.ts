@@ -43,5 +43,6 @@ export const config = {
     "/api/availability",
     "/api/planning",
     "/api/subscriptions",
+    "/api/notifications",
   ],
 };

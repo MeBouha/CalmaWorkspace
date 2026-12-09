@@ -64,7 +64,7 @@ describe("US-09 client sees upcoming and past bookings", () => {
   });
 });
 
-describe("B-03 client cancels a booking", () => {
+describe("US-09 client cancels a booking", () => {
   it("cancels a confirmed booking more than 2h away and frees the slot", async () => {
     const client = await createUser("CLIENT");
     const room = await prisma.room.create({ data: { name: "Solo", type: "INDIVIDUAL", capacity: 1 } });
