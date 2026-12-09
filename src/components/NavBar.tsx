@@ -8,6 +8,7 @@ const LINKS: Record<RoleName, { href: string; label: string }[]> = {
     { href: "/client/bookings", label: "Mes réservations" },
   ],
   MANAGER: [
+    { href: "/manager/dashboard", label: "Tableau de bord" },
     { href: "/manager/agents", label: "Agents" },
     { href: "/manager/rooms", label: "Salles" },
     { href: "/manager/rates", label: "Tarifs" },
@@ -21,7 +22,7 @@ type Props = { user: { fullName: string; role: RoleName } | null };
 
 export function NavBar({ user }: Props) {
   return (
-    <header className="border-b border-brand-100 bg-white">
+    <header className="border-b border-brand-100 bg-white print:hidden">
       <nav aria-label="Navigation principale" className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
         <Link href="/" className="flex items-center gap-2 font-semibold text-brand-700">
           <span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-brand-600 text-white">C</span>

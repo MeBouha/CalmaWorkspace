@@ -92,6 +92,9 @@ async function main() {
     { userId: dev, roomId: roomIds["Salle Formation"], startAt: at(0, 14), endAt: at(0, 18), participants: 15, totalMillimes: 48000 },
     { userId: student, roomId: roomIds["Salle Réunion A"], startAt: at(0, 16, 30), endAt: at(0, 18), participants: 4, totalMillimes: 16000, paymentStatus: "PAID", paidAt: at(0, 16) },
   ];
+  // US-13 receipts reference bookings, so clear them first to keep the seed idempotent.
+  await prisma.receipt.deleteMany();
+  await prisma.receiptCounter.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.booking.createMany({ data: BOOKINGS });
 

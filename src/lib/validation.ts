@@ -189,3 +189,13 @@ export const roomRatesSchema = z
   });
 
 export type RoomRateInput = z.infer<typeof roomRateSchema>;
+
+export const dashboardQuerySchema = z.object({
+  days: z.coerce
+    .number({ invalid_type_error: "La période doit être un nombre de jours." })
+    .int("La période doit être un nombre entier de jours.")
+    .min(1, "La période doit être d'au moins 1 jour.")
+    .max(365, "La période ne peut pas dépasser 365 jours."),
+});
+
+export type DashboardQuery = z.infer<typeof dashboardQuerySchema>;

@@ -5,6 +5,8 @@ import { hashPassword } from "@/lib/password";
 import { SESSION_COOKIE, signSession } from "@/lib/session";
 
 export async function resetDb() {
+  await prisma.receipt.deleteMany();
+  await prisma.receiptCounter.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.room.deleteMany();
   await prisma.roomRate.deleteMany();

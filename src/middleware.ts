@@ -39,6 +39,7 @@ export const config = {
     "/manager/:path*",
     "/agent/:path*",
     "/api/manager/:path*",
+    "/api/agent/:path*",
     "/api/availability",
     "/api/planning",
   ],
