@@ -127,7 +127,10 @@ export async function getPayableBookings(): Promise<PayableBooking[]> {
 
 export type IssueReceiptResult =
   | { ok: true; receipt: ReceiptDTO }
-  | { ok: false; reason: "booking_not_found" | "not_confirmed" | "already_issued" };
+  | {
+      ok: false;
+      reason: "booking_not_found" | "not_confirmed" | "not_paid" | "missing_amount" | "already_issued";
+    };
 
 /**
  * US-13: issues exactly one numbered receipt per confirmed booking.
@@ -142,6 +145,10 @@ export async function issueReceipt(bookingId: string, issuedById: string): Promi
     });
     if (!booking) return { ok: false, reason: "booking_not_found" };
     if (booking.status !== "CONFIRMED") return { ok: false, reason: "not_confirmed" };
+    // US-13: a receipt proves a payment. Issuing one for an unpaid booking would
+    // print an "amount paid" that was never collected.
+    if (booking.paymentStatus !== "PAID") return { ok: false, reason: "not_paid" };
+    if (booking.totalMillimes == null) return { ok: false, reason: "missing_amount" };
     if (booking.receipt) return { ok: false, reason: "already_issued" };
 
     const counter = await tx.receiptCounter.upsert({

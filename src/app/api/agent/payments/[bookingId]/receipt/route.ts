@@ -15,6 +15,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ boo
     if (result.reason === "not_confirmed") {
       return jsonError(409, "Seule une réservation confirmée peut faire l'objet d'un reçu.");
     }
+    if (result.reason === "not_paid") {
+      return jsonError(409, "Le paiement doit être encaissé avant d'émettre un reçu.");
+    }
+    if (result.reason === "missing_amount") {
+      return jsonError(409, "Le montant de cette réservation est inconnu.");
+    }
     return jsonError(409, "Un reçu a déjà été émis pour cette réservation.");
   }
   return NextResponse.json({ receipt: result.receipt }, { status: 201 });

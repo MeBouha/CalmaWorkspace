@@ -4,7 +4,7 @@ import { GET } from "@/app/api/agent/payments/route";
 import { POST as issueReceipt } from "@/app/api/agent/payments/[bookingId]/receipt/route";
 import { createUser, disconnect, makeRequest, resetDb } from "../helpers";
 
-async function seedBooking(options: { status?: string; totalMillimes?: number | null } = {}) {
+async function seedBooking(options: { status?: string; totalMillimes?: number | null; paid?: boolean } = {}) {
   const client = await createUser("CLIENT");
   const room = await prisma.room.create({
     data: { name: "Salle Réunion", type: "MEETING", capacity: 8 },
@@ -19,6 +19,7 @@ async function seedBooking(options: { status?: string; totalMillimes?: number | 
       participants: 4,
       status: options.status ?? "CONFIRMED",
       totalMillimes: options.totalMillimes === undefined ? 8000 : options.totalMillimes,
+      ...(options.paid ? { paymentStatus: "PAID", paidAt: new Date(), paymentMethod: "CASH" } : {}),
     },
   });
   return { client, room, booking };
@@ -84,7 +85,7 @@ describe("US-13 POST /api/agent/payments/:bookingId/receipt", () => {
 
   it("issues a numbered receipt with the booking, client and agent details", async () => {
     const agent = await createUser("PAYMENT_AGENT");
-    const { booking, client } = await seedBooking();
+    const { booking, client } = await seedBooking({ paid: true });
 
     const res = await issueReceipt(await issueRequest(agent, booking.id), {
       params: Promise.resolve({ bookingId: booking.id }),
@@ -108,8 +109,8 @@ describe("US-13 POST /api/agent/payments/:bookingId/receipt", () => {
 
   it("gives consecutive numbers to different bookings", async () => {
     const agent = await createUser("PAYMENT_AGENT");
-    const first = await seedBooking();
-    const second = await seedBooking({ totalMillimes: 4000 });
+    const first = await seedBooking({ paid: true });
+    const second = await seedBooking({ paid: true, totalMillimes: 4000 });
 
     const res1 = await issueReceipt(await issueRequest(agent, first.booking.id), {
       params: Promise.resolve({ bookingId: first.booking.id }),
@@ -125,7 +126,7 @@ describe("US-13 POST /api/agent/payments/:bookingId/receipt", () => {
 
   it("refuses a second receipt for the same booking", async () => {
     const agent = await createUser("PAYMENT_AGENT");
-    const { booking } = await seedBooking();
+    const { booking } = await seedBooking({ paid: true });
 
     const first = await issueReceipt(await issueRequest(agent, booking.id), {
       params: Promise.resolve({ bookingId: booking.id }),
@@ -137,6 +138,32 @@ describe("US-13 POST /api/agent/payments/:bookingId/receipt", () => {
     });
     expect(duplicate.status).toBe(409);
     expect(await prisma.receipt.count()).toBe(1);
+  });
+
+  it("refuses a receipt before the payment is recorded", async () => {
+    const agent = await createUser("PAYMENT_AGENT");
+    const { booking } = await seedBooking();
+
+    const res = await issueReceipt(await issueRequest(agent, booking.id), {
+      params: Promise.resolve({ bookingId: booking.id }),
+    });
+
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain("paiement");
+    expect(await prisma.receipt.count()).toBe(0);
+  });
+
+  it("refuses a receipt when the booking has no price snapshot", async () => {
+    const agent = await createUser("PAYMENT_AGENT");
+    const { booking } = await seedBooking({ paid: true, totalMillimes: null });
+
+    const res = await issueReceipt(await issueRequest(agent, booking.id), {
+      params: Promise.resolve({ bookingId: booking.id }),
+    });
+
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain("montant");
+    expect(await prisma.receipt.count()).toBe(0);
   });
 
   it("refuses a cancelled booking and an unknown booking", async () => {

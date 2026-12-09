@@ -176,7 +176,7 @@ export function PaymentsManager({ initialBookings }: { initialBookings: PayableB
                           >
                             Imprimer
                           </Link>
-                        ) : (
+                        ) : paid ? (
                           <Button
                             variant="secondary"
                             disabled={busyId === b.id}
@@ -185,6 +185,8 @@ export function PaymentsManager({ initialBookings }: { initialBookings: PayableB
                           >
                             {busyId === b.id ? "Traitement…" : "Émettre le reçu"}
                           </Button>
+                        ) : (
+                          <span className="text-xs text-gray-500">Après encaissement</span>
                         )}
                       </div>
                     </td>

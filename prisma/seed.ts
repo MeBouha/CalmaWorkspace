@@ -116,6 +116,28 @@ async function main() {
   ];
   await prisma.booking.createMany({ data: BOOKINGS });
 
+  // TS-02: one confirmed, paid booking already owns receipt #1, so the demo can
+  // open a printable receipt immediately and the next receipt issued is #2.
+  const receipted = await prisma.booking.findFirstOrThrow({
+    where: {
+      userId: student,
+      roomId: roomIds["Salle Réunion A"],
+      startAt: at(0, 16, 30),
+      paymentStatus: "PAID",
+    },
+    select: { id: true, totalMillimes: true, paidAt: true },
+  });
+  await prisma.receipt.create({
+    data: {
+      number: 1,
+      bookingId: receipted.id,
+      amountMillimes: receipted.totalMillimes ?? 0,
+      issuedById: paymentAgent,
+      issuedAt: receipted.paidAt ?? at(0, 16),
+    },
+  });
+  await prisma.receiptCounter.create({ data: { id: "receipt", lastNumber: 1 } });
+
   // B-03: give the demo client a confirmation per upcoming booking, plus the
   // reminders that are already due (sessions starting within 24 hours).
   const now = new Date();
@@ -156,7 +178,7 @@ async function main() {
     }
   }
 
-  console.log(`Seed OK: ${USERS.length} utilisateurs, ${ROOMS.length} salles, ${BOOKINGS.length} réservations de démo.`);
+  console.log(`Seed OK: ${USERS.length} utilisateurs, ${ROOMS.length} salles, ${BOOKINGS.length} réservations de démo, 1 reçu.`);
 }
 
 main()
