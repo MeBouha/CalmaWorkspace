@@ -65,6 +65,29 @@ Not in Sprint 1 (on purpose): booking creation/cancellation, payment, receipts, 
 subscriptions, notifications, analytics, attendance. The `Booking` table exists **read-only** (seeded) so
 the availability search has something to check against. The agent pages are placeholders.
 
+## Later increments
+
+| Story | Description | Where |
+|-------|-------------|-------|
+| US-07 / US-11 | Client books a room, price shown before confirmation | `/client/availability`, `POST /api/bookings` |
+| US-08 | Every booking refusal rule in one pure module | `src/lib/booking-rules.ts` |
+| US-09 | Client sees upcoming/past/cancelled bookings | `/client/bookings` |
+| US-10 | Manager sets hourly and daily rates per room type | `/manager/rates`, `/api/manager/rates` |
+| US-14 | Follow-up agent sees the day's planning by room | `/agent/planning`, `GET /api/planning` |
+| B-01 | Client subscribes to a monthly plan with discount and hours | `/client/subscription`, `/api/subscriptions` |
+
+### Monthly subscription rules (B-01)
+
+- One plan, `MONTHLY`: **20,000 millimes / month**, **30 billable hours**, **20% discount**, one active
+  subscription per client. Plans are defined in `src/lib/subscription-plans.ts`.
+- Billable hours use one hour per **started** hour, like the price grid: `ceil(duration / 60)`.
+- The discount applies only when the **whole** booking fits in the remaining balance. Otherwise the
+  booking is billed at the normal rate and consumes **no** hours (no partial discount).
+- Booking stores `subscriptionId`, `subscriptionHoursUsed` and `discountMillimes` so the balance can be
+  audited and refunded.
+- Cancelling at least 2 h before the start refunds the consumed hours.
+- Collecting the money for the plan is left to the payment stories (US-12/US-13).
+
 ## Project layout
 
 ```
