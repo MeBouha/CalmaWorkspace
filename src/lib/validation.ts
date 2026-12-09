@@ -1,5 +1,5 @@
-import { format, isValid, parse } from "date-fns";
 import { z } from "zod";
+import { parseDateParam } from "./date-param";
 import { AGENT_ROLES, CLIENT_TYPES, ROOM_TYPES } from "./roles";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -107,14 +107,14 @@ export const settingsSchema = z
     path: ["closingTime"],
   });
 
+/** A validated `YYYY-MM-DD` date; impossible days such as 2026-02-31 are rejected. */
+const dateStringSchema = z
+  .string({ required_error: "La date est requise." })
+  .regex(DATE_RE, "La date doit être au format AAAA-MM-JJ.")
+  .refine((d) => parseDateParam(d) !== null, "Date invalide.");
+
 export const availabilityQuerySchema = z.object({
-  date: z
-    .string({ required_error: "La date est requise." })
-    .regex(DATE_RE, "La date doit être au format AAAA-MM-JJ.")
-    .refine((d) => {
-      const parsed = parse(d, "yyyy-MM-dd", new Date());
-      return isValid(parsed) && format(parsed, "yyyy-MM-dd") === d;
-    }, "Date invalide."),
+  date: dateStringSchema,
   startTime: timeSchema("L'heure de début"),
   durationMinutes: z.coerce
     .number({ invalid_type_error: "La durée doit être un nombre." })
@@ -135,13 +135,7 @@ export type RoomInput = z.infer<typeof roomSchema>;
 
 export const createBookingSchema = z.object({
   roomId: z.string({ required_error: "La salle est requise." }).min(1, "La salle est requise."),
-  date: z
-    .string({ required_error: "La date est requise." })
-    .regex(DATE_RE, "La date doit être au format AAAA-MM-JJ.")
-    .refine((d) => {
-      const parsed = parse(d, "yyyy-MM-dd", new Date());
-      return isValid(parsed) && format(parsed, "yyyy-MM-dd") === d;
-    }, "Date invalide."),
+  date: dateStringSchema,
   startTime: timeSchema("L'heure de début"),
   durationMinutes: z.coerce
     .number({ invalid_type_error: "La durée doit être un nombre." })
@@ -154,6 +148,13 @@ export const createBookingSchema = z.object({
 });
 
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+
+// US-14: the follow-up agent's planning for one day (today when omitted).
+export const planningQuerySchema = z.object({
+  date: dateStringSchema.optional(),
+});
+
+export type PlanningQuery = z.infer<typeof planningQuerySchema>;
 
 const millimesSchema = (label: string) =>
   z.coerce

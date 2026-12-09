@@ -22,6 +22,7 @@ const PROTECTED: { prefix: string; roles: readonly RoleName[] }[] = [
   { prefix: "/api/manager", roles: ["MANAGER"] },
   { prefix: "/agent/planning", roles: ["FOLLOW_UP_AGENT"] },
   { prefix: "/agent/payments", roles: ["PAYMENT_AGENT"] },
+  { prefix: "/api/planning", roles: ["FOLLOW_UP_AGENT"] },
   { prefix: "/api/availability", roles: ["CLIENT"] },
   { prefix: "/api/bookings", roles: ["CLIENT"] },
 ];
