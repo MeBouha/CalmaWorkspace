@@ -20,6 +20,8 @@ const booking = (patch: Partial<ClientBooking> = {}): ClientBooking => ({
   participants: 6,
   status: "CONFIRMED",
   totalMillimes: 16000,
+  refundStatus: "NONE",
+  refundMillimes: 0,
   ...patch,
 });
 

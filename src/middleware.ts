@@ -41,6 +41,7 @@ export const config = {
     "/api/manager/:path*",
     "/api/agent/:path*",
     "/api/availability",
+    "/api/bookings/:path*",
     "/api/planning",
     "/api/subscriptions",
     "/api/notifications",

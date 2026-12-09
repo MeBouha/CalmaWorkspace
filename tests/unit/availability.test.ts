@@ -35,6 +35,13 @@ describe("validateSlot", () => {
     const past = format(addDays(new Date(), -1), "yyyy-MM-dd");
     expect(validateSlot(q("10:00", 60, 1, past), RULES)).toMatch(/passée/);
   });
+
+  it("rejects past time slots on today's date", () => {
+    const now = new Date("2027-01-15T14:00:00");
+    expect(validateSlot(q("10:00", 60, 1, "2027-01-15"), RULES, now)).toMatch(/passé/);
+    expect(validateSlot(q("14:00", 60, 1, "2027-01-15"), RULES, now)).toMatch(/passé/);
+    expect(validateSlot(q("15:00", 60, 1, "2027-01-15"), RULES, now)).toBeNull();
+  });
 });
 
 describe("overlapsWithBuffer", () => {

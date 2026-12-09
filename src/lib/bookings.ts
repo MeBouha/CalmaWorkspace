@@ -1,6 +1,7 @@
 import type { RoomType } from "@prisma/client";
 import { differenceInMinutes } from "date-fns";
 import { prisma } from "./prisma";
+import { computeRefund } from "./refunds";
 import { refundSubscriptionHours } from "./subscriptions";
 
 export const BOOKING_STATUS_LABELS: Record<string, string> = {
@@ -20,6 +21,8 @@ export type ClientBooking = {
   participants: number;
   status: string;
   totalMillimes: number | null;
+  refundStatus: string;
+  refundMillimes: number;
 };
 
 /**
@@ -42,6 +45,8 @@ export async function getClientBookings(userId: string, now: Date = new Date()) 
     participants: b.participants,
     status: b.status,
     totalMillimes: b.totalMillimes ?? null,
+    refundStatus: b.refundStatus,
+    refundMillimes: b.refundMillimes,
   }));
   const cancelled = bookings.filter((b) => b.status === "CANCELLED").reverse();
   const active = bookings.filter((b) => b.status !== "CANCELLED");
@@ -85,10 +90,16 @@ export async function cancelBooking(
     if (existing.status === "CANCELLED") return { ok: false, reason: "already_cancelled" };
     if (!canCancelBooking(existing, now)) return { ok: false, reason: "too_late" };
 
+    const refund = computeRefund(existing, now);
+
     // Claim the cancellation atomically so two concurrent calls cannot refund twice.
     const claimed = await tx.booking.updateMany({
       where: { id: existing.id, userId, status: { not: "CANCELLED" } },
-      data: { status: "CANCELLED" },
+      data: {
+        status: "CANCELLED",
+        refundStatus: refund.refundStatus,
+        refundMillimes: refund.refundMillimes,
+      },
     });
     if (claimed.count === 0) return { ok: false, reason: "already_cancelled" };
 
@@ -112,6 +123,8 @@ export async function cancelBooking(
         participants: updated.participants,
         status: updated.status,
         totalMillimes: updated.totalMillimes ?? null,
+        refundStatus: updated.refundStatus,
+        refundMillimes: updated.refundMillimes,
       },
     };
   });

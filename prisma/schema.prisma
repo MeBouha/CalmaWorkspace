@@ -43,6 +43,7 @@ model User {
   subscriptions    Subscription[]
   notifications    Notification[]
   paymentsRecorded Booking[]      @relation("RecordedPayments")
+  refundsProcessed Booking[]      @relation("ProcessedRefunds")
 }
 
 model Room {
@@ -104,11 +105,20 @@ model Booking {
   subscriptionHoursUsed Int            @default(0)
   /// B-01: discount granted by the subscription, in millimes.
   discountMillimes      Int            @default(0)
+  /// B-02b: NONE | PENDING | REFUNDED, computed when a paid booking is cancelled.
+  refundStatus          String         @default("NONE")
+  /// B-02b: refunded amount in millimes (0 when unpaid or ineligible).
+  refundMillimes        Int            @default(0)
+  /// B-02b: set when the payment agent marks the refund as paid back.
+  refundedAt            DateTime?
+  /// B-02b: the payment agent who processed the refund.
+  refundedById          String?
   room                  Room           @relation(fields: [roomId], references: [id])
   user                  User           @relation(fields: [userId], references: [id])
   subscription          Subscription?  @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   receipt               Receipt?
   paidBy                User?          @relation("RecordedPayments", fields: [paidById], references: [id], onDelete: SetNull)
+  refundedBy            User?          @relation("ProcessedRefunds", fields: [refundedById], references: [id], onDelete: SetNull)
   notifications         Notification[]
 
   @@index([roomId, startAt])
@@ -116,6 +126,7 @@ model Booking {
   @@index([startAt])
   @@index([subscriptionId])
   @@index([paidById])
+  @@index([refundedById])
 }
 
 /// B-01: a monthly plan bought by a client. Hours are "billable hours"

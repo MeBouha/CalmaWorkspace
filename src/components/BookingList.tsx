@@ -7,6 +7,7 @@ import { fr } from "date-fns/locale";
 import { Alert, Badge, Button, Card } from "./ui";
 import { ROOM_TYPE_LABELS } from "@/lib/roles";
 import { BOOKING_STATUS_LABELS, type ClientBooking } from "@/lib/bookings";
+import { REFUND_STATUS_LABELS } from "@/lib/refunds";
 import { formatTND } from "@/lib/rates";
 import { fetchJson } from "@/lib/fetch-json";
 
@@ -80,10 +81,21 @@ function BookingItem({ booking: b, allowCancel }: { booking: ClientBooking; allo
           {b.totalMillimes != null && (
             <p className="mt-1 text-sm font-medium text-brand-900">Prix : {formatTND(b.totalMillimes)}</p>
           )}
+          {cancelled && b.refundMillimes > 0 && (
+            <p className="mt-1 text-sm text-gray-700">
+              {REFUND_STATUS_LABELS[b.refundStatus] ?? b.refundStatus} :{" "}
+              <span className="font-medium text-brand-900">{formatTND(b.refundMillimes)}</span>
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone="brand">{ROOM_TYPE_LABELS[b.roomType]}</Badge>
           <Badge tone={cancelled ? "gray" : "green"}>{BOOKING_STATUS_LABELS[b.status] ?? b.status}</Badge>
+          {cancelled && b.refundMillimes > 0 && (
+            <Badge tone={b.refundStatus === "REFUNDED" ? "green" : "brand"}>
+              {b.refundStatus === "REFUNDED" ? "Remboursé" : "Remboursement dû"}
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -91,7 +103,9 @@ function BookingItem({ booking: b, allowCancel }: { booking: ClientBooking; allo
         <div className="mt-4 border-t border-gray-100 pt-3">
           {confirming ? (
             <div className="flex flex-wrap items-center gap-3">
-              <p className="text-sm text-gray-700">Annuler cette réservation ? Cette action est définitive.</p>
+              <p className="text-sm text-gray-700">
+                Annuler cette réservation ? Cette action est définitive. (Si elle est payée : 100 % remboursé à plus de 24 h, 50 % entre 2 h et 24 h.)
+              </p>
               <div className="flex gap-2">
                 <Button variant="danger" onClick={onCancel} disabled={pending}>
                   {pending ? "Annulation..." : "Oui, annuler"}

@@ -43,6 +43,10 @@ export function validateSlot(
   if (query.date < format(startOfDay(now), "yyyy-MM-dd")) {
     return "Impossible de rechercher une date passée.";
   }
+  const slot = buildSlot(query.date, query.startTime, query.durationMinutes);
+  if (slot.startAt <= now) {
+    return "Impossible de réserver un créneau déjà passé.";
+  }
   return null;
 }
 
