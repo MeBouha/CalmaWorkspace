@@ -72,23 +72,30 @@ async function main() {
   // Demo bookings, relative to today. Search tomorrow 10:00–11:00 for 5 people:
   // "Salle Réunion A" is taken, only "Salle Formation" shows up.
   // etudiant@calma.tn has upcoming and past bookings for "Mes réservations" (US-09).
+  // Today's rows are the US-14 planning demo: several rooms, paid and unpaid.
   const student = userIds["etudiant@calma.tn"];
+  const pupil = userIds["eleve@calma.tn"];
   const dev = userIds["dev@calma.tn"];
   const entrepreneur = userIds["entrepreneur@calma.tn"];
+  const BOOKINGS = [
+    { userId: entrepreneur, roomId: roomIds["Salle Réunion A"], startAt: at(1, 10), endAt: at(1, 12), participants: 6, totalMillimes: 16000 },
+    { userId: student, roomId: roomIds["Salle Solo 1"], startAt: at(1, 14), endAt: at(1, 16), participants: 1, totalMillimes: 6000 },
+    { userId: dev, roomId: roomIds["Salle Formation"], startAt: at(2, 9), endAt: at(2, 13), participants: 15, totalMillimes: 48000 },
+    { userId: student, roomId: roomIds["Salle Duo"], startAt: at(0, 18), endAt: at(0, 20), participants: 2, totalMillimes: 10000 },
+    { userId: student, roomId: roomIds["Salle Duo"], startAt: at(5, 10), endAt: at(5, 12), participants: 2, status: "CANCELLED", totalMillimes: 10000 },
+    { userId: student, roomId: roomIds["Salle Solo 1"], startAt: at(-3, 9), endAt: at(-3, 11), participants: 1, totalMillimes: 6000 },
+    { userId: student, roomId: roomIds["Salle Réunion A"], startAt: at(-10, 14), endAt: at(-10, 16), participants: 5, totalMillimes: 16000 },
+    // Today — planning (US-14)
+    { userId: pupil, roomId: roomIds["Salle Solo 1"], startAt: at(0, 9), endAt: at(0, 11), participants: 1, totalMillimes: 6000, paymentStatus: "PAID", paidAt: at(0, 8, 45) },
+    { userId: student, roomId: roomIds["Salle Duo"], startAt: at(0, 9, 30), endAt: at(0, 12, 30), participants: 2, totalMillimes: 15000, paymentStatus: "PAID", paidAt: at(0, 9) },
+    { userId: entrepreneur, roomId: roomIds["Salle Réunion A"], startAt: at(0, 14), endAt: at(0, 16), participants: 6, totalMillimes: 16000 },
+    { userId: dev, roomId: roomIds["Salle Formation"], startAt: at(0, 14), endAt: at(0, 18), participants: 15, totalMillimes: 48000 },
+    { userId: student, roomId: roomIds["Salle Réunion A"], startAt: at(0, 16, 30), endAt: at(0, 18), participants: 4, totalMillimes: 16000, paymentStatus: "PAID", paidAt: at(0, 16) },
+  ];
   await prisma.booking.deleteMany();
-  await prisma.booking.createMany({
-    data: [
-      { userId: entrepreneur, roomId: roomIds["Salle Réunion A"], startAt: at(1, 10), endAt: at(1, 12), participants: 6 },
-      { userId: student, roomId: roomIds["Salle Solo 1"], startAt: at(1, 14), endAt: at(1, 16), participants: 1 },
-      { userId: dev, roomId: roomIds["Salle Formation"], startAt: at(2, 9), endAt: at(2, 13), participants: 15 },
-      { userId: student, roomId: roomIds["Salle Duo"], startAt: at(0, 18), endAt: at(0, 20), participants: 2 },
-      { userId: student, roomId: roomIds["Salle Duo"], startAt: at(5, 10), endAt: at(5, 12), participants: 2, status: "CANCELLED" },
-      { userId: student, roomId: roomIds["Salle Solo 1"], startAt: at(-3, 9), endAt: at(-3, 11), participants: 1 },
-      { userId: student, roomId: roomIds["Salle Réunion A"], startAt: at(-10, 14), endAt: at(-10, 16), participants: 5 },
-    ],
-  });
+  await prisma.booking.createMany({ data: BOOKINGS });
 
-  console.log(`Seed OK: ${USERS.length} utilisateurs, ${ROOMS.length} salles, 7 réservations de démo.`);
+  console.log(`Seed OK: ${USERS.length} utilisateurs, ${ROOMS.length} salles, ${BOOKINGS.length} réservations de démo.`);
 }
 
 main()

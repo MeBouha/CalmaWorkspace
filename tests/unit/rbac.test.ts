@@ -15,6 +15,9 @@ describe("RBAC rules", () => {
     ["/agent/planning", "FOLLOW_UP_AGENT", true],
     ["/agent/planning", "PAYMENT_AGENT", false],
     ["/agent/payments", "PAYMENT_AGENT", true],
+    ["/api/planning", "FOLLOW_UP_AGENT", true],
+    ["/api/planning", "MANAGER", false],
+    ["/api/planning", "CLIENT", false],
     ["/api/availability", "CLIENT", true],
     ["/api/availability", "MANAGER", false],
   ] as const)("%s for %s → %s", (path, role, expected) => {

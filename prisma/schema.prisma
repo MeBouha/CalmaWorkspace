@@ -86,9 +86,14 @@ model Booking {
   status        String   @default("CONFIRMED")
   /// Total price snapshot in millimes (1 TND = 1000). Null for legacy rows.
   totalMillimes Int?
+  /// Payment state for the daily planning (US-14). Written by the payment agent (US-12).
+  paymentStatus String   @default("UNPAID")
+  /// Set when the payment agent records the payment (US-12).
+  paidAt        DateTime?
   room          Room     @relation(fields: [roomId], references: [id])
   user          User     @relation(fields: [userId], references: [id])
 
   @@index([roomId, startAt])
   @@index([userId, startAt])
+  @@index([startAt])
 }
