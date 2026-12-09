@@ -29,16 +29,17 @@ enum RoomType {
 }
 
 model User {
-  id           String      @id @default(cuid())
-  email        String      @unique
-  passwordHash String
-  fullName     String
-  role         Role
-  clientType   ClientType?
-  active       Boolean     @default(true)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  bookings     Booking[]
+  id            String         @id @default(cuid())
+  email         String         @unique
+  passwordHash  String
+  fullName      String
+  role          Role
+  clientType    ClientType?
+  active        Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  bookings      Booking[]
+  subscriptions Subscription[]
 }
 
 model Room {
@@ -76,24 +77,58 @@ model RoomRate {
 
 /// A room reservation made by a client.
 model Booking {
-  id            String   @id @default(cuid())
-  roomId        String
+  id                    String        @id @default(cuid())
+  roomId                String
   /// The client who made the booking.
-  userId        String
-  startAt       DateTime
-  endAt         DateTime
-  participants  Int
-  status        String   @default("CONFIRMED")
+  userId                String
+  startAt               DateTime
+  endAt                 DateTime
+  participants          Int
+  status                String        @default("CONFIRMED")
   /// Total price snapshot in millimes (1 TND = 1000). Null for legacy rows.
-  totalMillimes Int?
+  totalMillimes         Int?
   /// Payment state for the daily planning (US-14). Written by the payment agent (US-12).
-  paymentStatus String   @default("UNPAID")
+  paymentStatus         String        @default("UNPAID")
   /// Set when the payment agent records the payment (US-12).
-  paidAt        DateTime?
-  room          Room     @relation(fields: [roomId], references: [id])
-  user          User     @relation(fields: [userId], references: [id])
+  paidAt                DateTime?
+  /// B-01: the subscription used when this booking was paid, if any.
+  subscriptionId        String?
+  /// B-01: billable hours deducted from the subscription for this booking.
+  subscriptionHoursUsed Int           @default(0)
+  /// B-01: discount granted by the subscription, in millimes.
+  discountMillimes      Int           @default(0)
+  room                  Room          @relation(fields: [roomId], references: [id])
+  user                  User          @relation(fields: [userId], references: [id])
+  subscription          Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
 
   @@index([roomId, startAt])
   @@index([userId, startAt])
   @@index([startAt])
+  @@index([subscriptionId])
+}
+
+/// B-01: a monthly plan bought by a client. Hours are "billable hours"
+/// (one per started hour of a booking). A booking either fits entirely in the
+/// remaining balance and gets the plan discount, or is billed at the normal
+/// rate without consuming hours.
+model Subscription {
+  id              String    @id @default(cuid())
+  userId          String
+  /// Plan key from src/lib/subscription-plans.ts (e.g. "MONTHLY").
+  plan            String
+  startAt         DateTime
+  endAt           DateTime
+  hoursIncluded   Int
+  hoursUsed       Int       @default(0)
+  /// Price paid for the plan itself, in millimes.
+  priceMillimes   Int
+  discountPercent Int
+  /// ACTIVE | CANCELLED. Expiry is derived from endAt.
+  status          String    @default("ACTIVE")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id])
+  bookings        Booking[]
+
+  @@index([userId, status, endAt])
 }

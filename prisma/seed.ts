@@ -77,6 +77,22 @@ async function main() {
   const pupil = userIds["eleve@calma.tn"];
   const dev = userIds["dev@calma.tn"];
   const entrepreneur = userIds["entrepreneur@calma.tn"];
+
+  await prisma.booking.deleteMany();
+  await prisma.subscription.deleteMany();
+  const studentSubscription = await prisma.subscription.create({
+    data: {
+      userId: student,
+      plan: "MONTHLY",
+      startAt: at(-5, 0),
+      endAt: at(25, 23, 59),
+      hoursIncluded: 30,
+      hoursUsed: 3,
+      priceMillimes: 20000,
+      discountPercent: 20,
+    },
+  });
+
   const BOOKINGS = [
     { userId: entrepreneur, roomId: roomIds["Salle Réunion A"], startAt: at(1, 10), endAt: at(1, 12), participants: 6, totalMillimes: 16000 },
     { userId: student, roomId: roomIds["Salle Solo 1"], startAt: at(1, 14), endAt: at(1, 16), participants: 1, totalMillimes: 6000 },
@@ -87,12 +103,11 @@ async function main() {
     { userId: student, roomId: roomIds["Salle Réunion A"], startAt: at(-10, 14), endAt: at(-10, 16), participants: 5, totalMillimes: 16000 },
     // Today — planning (US-14)
     { userId: pupil, roomId: roomIds["Salle Solo 1"], startAt: at(0, 9), endAt: at(0, 11), participants: 1, totalMillimes: 6000, paymentStatus: "PAID", paidAt: at(0, 8, 45) },
-    { userId: student, roomId: roomIds["Salle Duo"], startAt: at(0, 9, 30), endAt: at(0, 12, 30), participants: 2, totalMillimes: 15000, paymentStatus: "PAID", paidAt: at(0, 9) },
+    { userId: student, roomId: roomIds["Salle Duo"], startAt: at(0, 9, 30), endAt: at(0, 12, 30), participants: 2, totalMillimes: 12000, discountMillimes: 3000, subscriptionId: studentSubscription.id, subscriptionHoursUsed: 3, paymentStatus: "PAID", paidAt: at(0, 9) },
     { userId: entrepreneur, roomId: roomIds["Salle Réunion A"], startAt: at(0, 14), endAt: at(0, 16), participants: 6, totalMillimes: 16000 },
     { userId: dev, roomId: roomIds["Salle Formation"], startAt: at(0, 14), endAt: at(0, 18), participants: 15, totalMillimes: 48000 },
     { userId: student, roomId: roomIds["Salle Réunion A"], startAt: at(0, 16, 30), endAt: at(0, 18), participants: 4, totalMillimes: 16000, paymentStatus: "PAID", paidAt: at(0, 16) },
   ];
-  await prisma.booking.deleteMany();
   await prisma.booking.createMany({ data: BOOKINGS });
 
   console.log(`Seed OK: ${USERS.length} utilisateurs, ${ROOMS.length} salles, ${BOOKINGS.length} réservations de démo.`);

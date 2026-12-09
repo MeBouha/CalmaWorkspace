@@ -6,6 +6,7 @@ const LINKS: Record<RoleName, { href: string; label: string }[]> = {
   CLIENT: [
     { href: "/client/availability", label: "Disponibilités" },
     { href: "/client/bookings", label: "Mes réservations" },
+    { href: "/client/subscription", label: "Abonnement" },
   ],
   MANAGER: [
     { href: "/manager/agents", label: "Agents" },

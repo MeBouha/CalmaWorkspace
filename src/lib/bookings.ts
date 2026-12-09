@@ -1,6 +1,7 @@
 import type { RoomType } from "@prisma/client";
 import { differenceInMinutes } from "date-fns";
 import { prisma } from "./prisma";
+import { refundSubscriptionHours } from "./subscriptions";
 
 export const BOOKING_STATUS_LABELS: Record<string, string> = {
   CONFIRMED: "Confirmée",
@@ -68,38 +69,50 @@ export type CancelResult =
  * Cancels a booking owned by `userId`. Never hard-deletes: the row is kept with
  * status CANCELLED so the history survives and the slot is freed for availability.
  * Ownership is part of the query, so another client's booking is indistinguishable
- * from a missing one.
+ * from a missing one. B-01: subscription hours used by the booking are refunded.
  */
 export async function cancelBooking(
   userId: string,
   bookingId: string,
   now: Date = new Date(),
 ): Promise<CancelResult> {
-  const existing = await prisma.booking.findFirst({
-    where: { id: bookingId, userId },
-    include: { room: { select: { name: true, type: true } } },
-  });
-  if (!existing) return { ok: false, reason: "not_found" };
-  if (existing.status === "CANCELLED") return { ok: false, reason: "already_cancelled" };
-  if (!canCancelBooking(existing, now)) return { ok: false, reason: "too_late" };
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.booking.findFirst({
+      where: { id: bookingId, userId },
+      include: { room: { select: { name: true, type: true } } },
+    });
+    if (!existing) return { ok: false, reason: "not_found" };
+    if (existing.status === "CANCELLED") return { ok: false, reason: "already_cancelled" };
+    if (!canCancelBooking(existing, now)) return { ok: false, reason: "too_late" };
 
-  const updated = await prisma.booking.update({
-    where: { id: existing.id },
-    data: { status: "CANCELLED" },
-    include: { room: { select: { name: true, type: true } } },
-  });
+    // Claim the cancellation atomically so two concurrent calls cannot refund twice.
+    const claimed = await tx.booking.updateMany({
+      where: { id: existing.id, userId, status: { not: "CANCELLED" } },
+      data: { status: "CANCELLED" },
+    });
+    if (claimed.count === 0) return { ok: false, reason: "already_cancelled" };
 
-  return {
-    ok: true,
-    booking: {
-      id: updated.id,
-      roomName: updated.room.name,
-      roomType: updated.room.type,
-      startAt: updated.startAt,
-      endAt: updated.endAt,
-      participants: updated.participants,
-      status: updated.status,
-      totalMillimes: updated.totalMillimes ?? null,
-    },
-  };
+    if (existing.subscriptionId) {
+      await refundSubscriptionHours(tx, existing.subscriptionId, existing.subscriptionHoursUsed);
+    }
+
+    const updated = await tx.booking.findUniqueOrThrow({
+      where: { id: existing.id },
+      include: { room: { select: { name: true, type: true } } },
+    });
+
+    return {
+      ok: true,
+      booking: {
+        id: updated.id,
+        roomName: updated.room.name,
+        roomType: updated.room.type,
+        startAt: updated.startAt,
+        endAt: updated.endAt,
+        participants: updated.participants,
+        status: updated.status,
+        totalMillimes: updated.totalMillimes ?? null,
+      },
+    };
+  });
 }
