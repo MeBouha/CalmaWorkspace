@@ -3,7 +3,11 @@ import { ROOM_TYPE_LABELS } from "@/lib/roles";
 import { formatTND } from "@/lib/rates";
 import type { RoomDTO } from "@/lib/rooms";
 
-export type RoomSearchResult = RoomDTO & { totalMillimes: number };
+export type RoomSearchResult = RoomDTO & {
+  totalMillimes: number;
+  discountMillimes?: number;
+  subscriptionApplied?: boolean;
+};
 
 export function EquipmentChips({ items }: { items: string[] }) {
   if (items.length === 0) return <p className="text-xs text-gray-500">Aucun équipement renseigné</p>;
@@ -30,6 +34,7 @@ export function RoomCard({
   disabled?: boolean;
 }) {
   const totalMillimes = "totalMillimes" in room ? room.totalMillimes : undefined;
+  const discountMillimes = "discountMillimes" in room ? room.discountMillimes ?? 0 : 0;
   return (
     <Card className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-2">
@@ -43,9 +48,16 @@ export function RoomCard({
         <EquipmentChips items={room.equipment} />
       </div>
       {totalMillimes !== undefined && (
-        <p className="mt-4 text-sm font-medium text-brand-900">
-          Prix : <span className="text-base">{formatTND(totalMillimes)}</span>
-        </p>
+        <div className="mt-4">
+          <p className="text-sm font-medium text-brand-900">
+            Prix : <span className="text-base">{formatTND(totalMillimes)}</span>
+          </p>
+          {discountMillimes > 0 && (
+            <p className="mt-1 text-xs font-medium text-green-700">
+              Remise abonnement : -{formatTND(discountMillimes)}
+            </p>
+          )}
+        </div>
       )}
       {actionLabel && onAction && (
         <div className="mt-4 pt-2">

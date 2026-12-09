@@ -8,6 +8,7 @@ export async function resetDb() {
   await prisma.receipt.deleteMany();
   await prisma.receiptCounter.deleteMany();
   await prisma.booking.deleteMany();
+  await prisma.subscription.deleteMany();
   await prisma.room.deleteMany();
   await prisma.roomRate.deleteMany();
   await prisma.user.deleteMany();

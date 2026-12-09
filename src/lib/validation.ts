@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseDateParam } from "./date-param";
 import { AGENT_ROLES, CLIENT_TYPES, ROOM_TYPES } from "./roles";
+import { SUBSCRIPTION_PLAN_IDS } from "./subscription-plans";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -155,6 +156,15 @@ export const planningQuerySchema = z.object({
 });
 
 export type PlanningQuery = z.infer<typeof planningQuerySchema>;
+
+// B-01: a client subscribes to a monthly plan.
+export const subscribeSchema = z.object({
+  plan: z.enum(SUBSCRIPTION_PLAN_IDS, {
+    errorMap: () => ({ message: "Formule d'abonnement invalide." }),
+  }),
+});
+
+export type SubscribeInput = z.infer<typeof subscribeSchema>;
 
 const millimesSchema = (label: string) =>
   z.coerce

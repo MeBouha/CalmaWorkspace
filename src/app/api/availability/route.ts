@@ -7,6 +7,8 @@ import { getCenterSettings } from "@/lib/settings";
 import { buildSlot, filterFreeRooms, validateSlot } from "@/lib/availability";
 import { toRoomDTO } from "@/lib/rooms";
 import { computePrice, getRateMap } from "@/lib/rates";
+import { getActiveSubscription } from "@/lib/subscriptions";
+import { priceWithSubscription, toBenefit } from "@/lib/subscription-plans";
 import { addMinutes } from "date-fns";
 
 // US-06/US-07/US-11: read-only search of free rooms with a computed price per room.
@@ -19,7 +21,12 @@ export async function GET(req: NextRequest) {
   if (!parsed.success) return validationError(parsed.error);
   const query = parsed.data;
 
-  const [rules, rateMap] = await Promise.all([getCenterSettings(), getRateMap()]);
+  const [rules, rateMap, subscription] = await Promise.all([
+    getCenterSettings(),
+    getRateMap(),
+    getActiveSubscription(guard.user.id),
+  ]);
+  const benefit = toBenefit(subscription);
   const ruleError = validateSlot(query, rules);
   if (ruleError) return jsonError(400, ruleError);
 
@@ -45,9 +52,18 @@ export async function GET(req: NextRequest) {
   const free = filterFreeRooms(rooms, slot, query.participants, rules.bufferMinutes);
   return NextResponse.json({
     slot: { startAt: slot.startAt.toISOString(), endAt: slot.endAt.toISOString() },
-    rooms: free.map(({ bookings: _bookings, ...room }) => ({
-      ...toRoomDTO(room),
-      totalMillimes: computePrice(rateMap[room.type], query.durationMinutes, rules.maxDurationMinutes),
-    })),
+    subscription: benefit
+      ? { discountPercent: benefit.discountPercent, hoursRemaining: benefit.hoursRemaining }
+      : null,
+    rooms: free.map(({ bookings: _bookings, ...room }) => {
+      const baseMillimes = computePrice(rateMap[room.type], query.durationMinutes, rules.maxDurationMinutes);
+      const priced = priceWithSubscription(baseMillimes, query.durationMinutes, benefit);
+      return {
+        ...toRoomDTO(room),
+        totalMillimes: priced.totalMillimes,
+        discountMillimes: priced.discountMillimes,
+        subscriptionApplied: priced.hoursCovered > 0,
+      };
+    }),
   });
 }

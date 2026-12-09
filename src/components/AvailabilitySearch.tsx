@@ -148,6 +148,9 @@ export function AvailabilitySearch({ rules }: { rules: Rules }) {
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Badge tone="brand">Prix total : {formatTND(selected.totalMillimes)}</Badge>
+            {(selected.discountMillimes ?? 0) > 0 && (
+              <Badge tone="green">Remise abonnement : -{formatTND(selected.discountMillimes ?? 0)}</Badge>
+            )}
             <span className="text-xs text-gray-600">Le prix est calculé avant confirmation.</span>
           </div>
           {confirmError && <div className="mt-3"><Alert>{confirmError}</Alert></div>}
