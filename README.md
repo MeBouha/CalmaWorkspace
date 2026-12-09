@@ -1,7 +1,8 @@
 # Calma WorkSpace
 
 Web app for **Calma WorkSpace**, a coworking and study center (rooms for students, high-school pupils,
-developers and entrepreneurs). This repository currently contains **Sprint 1**.
+developers and entrepreneurs). It covers accounts, rooms and rates, availability, bookings, numbered
+payment receipts and a manager dashboard.
 
 > Team workflow (branches, PRs, commit messages): see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -64,6 +65,20 @@ Tests use a separate database (`prisma/test.db`) that is recreated on every run;
 Not in Sprint 1 (on purpose): booking creation/cancellation, payment, receipts, daily planning,
 subscriptions, notifications, analytics, attendance. The `Booking` table exists **read-only** (seeded) so
 the availability search has something to check against. The agent pages are placeholders.
+
+## Additional stories
+
+| Story | Description | Where |
+|-------|-------------|-------|
+| US-13 | Payment agent issues and prints a numbered receipt | `/agent/payments`, `/agent/payments/[bookingId]/receipt`, `POST /api/agent/payments/:bookingId/receipt` |
+| B-04 | Manager consults occupancy, revenue and most requested rooms | `/manager/dashboard`, `GET /api/manager/dashboard?days=30` |
+
+**Receipt demo:** log in as `paiement@calma.tn`, issue a receipt for a confirmed booking, then print it.
+Receipts are numbered sequentially (`REC-000001`, `REC-000002`, …) and can only be issued once per booking.
+
+**Dashboard demo:** log in as `manager@calma.tn`, open `/manager/dashboard` and switch between the
+7, 30 and 90-day windows. Occupancy compares confirmed booking minutes with the opening hours of active
+rooms; revenue uses the price snapshot stored on each booking; the room table ranks demand.
 
 ## Project layout
 

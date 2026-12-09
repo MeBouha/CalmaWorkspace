@@ -39,6 +39,7 @@ model User {
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
   bookings     Booking[]
+  receipts     Receipt[]
 }
 
 model Room {
@@ -88,7 +89,30 @@ model Booking {
   totalMillimes Int?
   room          Room     @relation(fields: [roomId], references: [id])
   user          User     @relation(fields: [userId], references: [id])
+  receipt       Receipt?
 
   @@index([roomId, startAt])
   @@index([userId, startAt])
+}
+
+/// US-13: a numbered receipt issued by a payment agent for one booking.
+/// `number` is a sequential integer starting at 1, rendered as "REC-000001".
+model Receipt {
+  id             String   @id @default(cuid())
+  number         Int      @unique
+  bookingId      String   @unique
+  amountMillimes Int
+  issuedById     String
+  issuedAt       DateTime @default(now())
+  booking        Booking  @relation(fields: [bookingId], references: [id])
+  issuedBy       User     @relation(fields: [issuedById], references: [id])
+
+  @@index([issuedAt])
+}
+
+/// Single row that hands out receipt numbers inside a transaction, so two agents
+/// never print the same number.
+model ReceiptCounter {
+  id         String @id @default("receipt")
+  lastNumber Int    @default(0)
 }
